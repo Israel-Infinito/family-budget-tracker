@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Family Budget Tracker</title>
+  <link rel="stylesheet" href="src/css/styles.css">
+</head>
+<body>
+  <header>
+    <div class="logo"><span>💰</span> Family Budget Tracker</div>
+    <div class="header-right">
+      <div class="month-nav">
+        <button onclick="changeMonth(-1)" title="Previous month">&#8592;</button>
+        <div class="month-label" id="monthLabel">June 2026</div>
+        <button onclick="changeMonth(1)" title="Next month">&#8594;</button>
+      </div>
+      <button class="export-btn" onclick="exportCSV()">Export CSV</button>
+    </div>
+  </header>
+
+  <div class="main">
+    <div class="summary-grid">
+      <div class="metric">
+        <div class="metric-label">Total Income</div>
+        <div class="metric-value green" id="sumIncome">£0.00</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Total Spent</div>
+        <div class="metric-value red" id="sumExpense">£0.00</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Saved</div>
+        <div class="metric-value blue" id="sumSaving">£0.00</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Invested</div>
+        <div class="metric-value purple" id="sumInvest">£0.00</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Left Over</div>
+        <div class="metric-value" id="sumLeft">£0.00</div>
+      </div>
+    </div>
+
+    <div class="insight" id="insight"></div>
+
+    <div class="layout">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="dot dot-green"></span> <span class="section-label sl-green">Income</span> Money coming in</div>
+          <button class="add-btn" onclick="addRow('income')">+ Add</button>
+        </div>
+        <div class="card-body" id="income-rows"></div>
+        <div class="card-footer">
+          <span class="total-label">Monthly total</span>
+          <span class="total-value green" id="income-total">£0.00</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="dot dot-red"></span> <span class="section-label sl-red">Expenses</span> Money going out</div>
+          <button class="add-btn" onclick="addRow('expenses')">+ Add</button>
+        </div>
+        <div class="card-body" id="expenses-rows"></div>
+        <div class="card-footer">
+          <span class="total-label">Monthly total</span>
+          <span class="total-value red" id="expenses-total">£0.00</span>
+        </div>
+        <div class="progress-wrap" id="expProgWrap" style="display:none">
+          <div class="prog-label"><span>% of income spent</span><span id="expPct">0%</span></div>
+          <div class="prog-bar"><div class="prog-inner" id="expBar" style="background:var(--red);width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="dot dot-blue"></span> <span class="section-label sl-blue">Savings</span> Money set aside</div>
+          <button class="add-btn" onclick="addRow('savings')">+ Add</button>
+        </div>
+        <div class="card-body">
+          <div class="goal-row">
+            🎯 Monthly savings goal (£):
+            <input type="number" id="savingsGoal" placeholder="e.g. 500" min="0" oninput="recalc()">
+          </div>
+          <div id="savings-rows"></div>
+        </div>
+        <div class="card-footer">
+          <span class="total-label">Monthly total</span>
+          <span class="total-value blue" id="savings-total">£0.00</span>
+        </div>
+        <div class="progress-wrap" id="savProgWrap" style="display:none">
+          <div class="prog-label"><span>Savings goal progress</span><span id="savPct">0%</span></div>
+          <div class="prog-bar"><div class="prog-inner" id="savBar" style="background:var(--blue);width:0%"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="dot dot-purple"></span> <span class="section-label sl-purple">Investments</span> Long-term wealth</div>
+          <button class="add-btn" onclick="addRow('investments')">+ Add</button>
+        </div>
+        <div class="card-body" id="investments-rows"></div>
+        <div class="card-footer">
+          <span class="total-label">Monthly total</span>
+          <span class="total-value purple" id="investments-total">£0.00</span>
+        </div>
+      </div>
+
+      <div class="card overview">
+        <div class="card-header">
+          <div class="card-title">📊 Monthly overview & 6-month trend</div>
+        </div>
+        <div class="card-body">
+          <div class="ov-bars" id="ovBars"></div>
+          <div class="chart-legend">
+            <span><i style="background:var(--green)"></i> Income</span>
+            <span><i style="background:var(--red)"></i> Expenses</span>
+            <span><i style="background:var(--blue)"></i> Savings</span>
+            <span><i style="background:var(--purple)"></i> Investments</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="trendChart" role="img" aria-label="6-month bar chart of income, expenses, savings and investments"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Family Budget Tracker &mdash; All data is saved in your browser. Export CSV to back up your data.</footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <script src="src/js/app.js"></script>
+</body>
+</html>

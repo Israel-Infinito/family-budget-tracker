@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Family Budget Tracker</title>
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --surface2: #f1f3f7;
+    --border: #e2e5eb;
+    --border2: #c8cdd8;
+    --text: #1a1d23;
+    --text2: #5a6070;
+    --text3: #8a92a0;
+    --green: #1a9e75;
+    --green-bg: #e8f7f2;
+    --red: #e04a49;
+    --red-bg: #fdeaea;
+    --blue: #2f7dd6;
+    --blue-bg: #e8f1fb;
+    --purple: #6c5fd4;
+    --purple-bg: #eeecfc;
+    --amber: #c87d10;
+    --amber-bg: #fef3e0;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: var(--bg); color: var(--text); font-size: 15px; min-height: 100vh; }
+
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 60px; position: sticky; top: 0; z-index: 100; }
+  .logo { font-size: 18px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .logo span { font-size: 22px; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .month-nav { display: flex; align-items: center; gap: 8px; }
+  .month-nav button { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); width: 30px; height: 30px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; color: var(--text2); }
+  .month-nav button:hover { background: var(--border); }
+  .month-label { font-size: 14px; font-weight: 600; min-width: 110px; text-align: center; color: var(--text); }
+  .export-btn { background: var(--text); color: #fff; border: none; border-radius: var(--radius-sm); padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .export-btn:hover { background: #333; }
+
+  .main { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+
+  .summary-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 24px; }
+  @media(max-width:800px){ .summary-grid { grid-template-columns: repeat(2,1fr); } }
+  .metric { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .metric-label { font-size: 12px; color: var(--text3); margin-bottom: 6px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .metric-value { font-size: 22px; font-weight: 700; }
+  .metric-value.green { color: var(--green); }
+  .metric-value.red { color: var(--red); }
+  .metric-value.blue { color: var(--blue); }
+  .metric-value.purple { color: var(--purple); }
+
+  .insight { background: var(--amber-bg); border: 1px solid #f0c060; border-radius: var(--radius); padding: 12px 16px; font-size: 13px; color: var(--amber); margin-bottom: 24px; display: none; align-items: center; gap: 10px; font-weight: 500; }
+  .insight.good { background: var(--green-bg); border-color: #a0ddc8; color: var(--green); }
+  .insight.bad { background: var(--red-bg); border-color: #f5b5b5; color: var(--red); }
+
+  .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media(max-width:700px){ .layout { grid-template-columns:1fr; } }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .card-header { padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+  .card-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .dot-green { background: var(--green); }
+  .dot-red { background: var(--red); }
+  .dot-blue { background: var(--blue); }
+  .dot-purple { background: var(--purple); }
+  .add-btn { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--text2); }
+  .add-btn:hover { background: var(--border); color: var(--text); }
+  .card-body { padding: 14px 18px; }
+
+  .row { display: grid; grid-template-columns: 1fr 140px 34px; gap: 8px; margin-bottom: 8px; align-items: center; }
+  .row input[type="text"], .row input[type="number"] { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 10px; font-size: 13px; color: var(--text); background: var(--surface2); width: 100%; outline: none; font-family: Arial, sans-serif; }
+  .row input:focus { border-color: var(--blue); background: #fff; }
+  .row input[type="number"] { text-align: right; }
+  .del { background: none; border: none; cursor: pointer; color: var(--text3); font-size: 18px; line-height: 1; border-radius: var(--radius-sm); width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; }
+  .del:hover { background: var(--red-bg); color: var(--red); }
+
+  .card-footer { padding: 10px 18px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+  .total-label { color: var(--text3); }
+  .total-value { font-size: 16px; font-weight: 700; }
+
+  .goal-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text3); margin-bottom: 12px; }
+  .goal-row input { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 5px 8px; font-size: 13px; color: var(--text); background: var(--surface2); width: 110px; outline: none; }
+  .goal-row input:focus { border-color: var(--blue); background: #fff; }
+
+  .progress-wrap { padding: 0 18px 14px; }
+  .prog-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text3); margin-bottom: 5px; }
+  .prog-bar { height: 7px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .prog-inner { height: 100%; border-radius: 99px; transition: width .4s; }
+
+  .overview { grid-column: 1 / -1; }
+  .ov-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  @media(max-width:600px){ .ov-bars { grid-template-columns:1fr; } }
+  .ov-bar-item { }
+  .ov-bar-label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
+  .ov-bar-label span:first-child { color: var(--text2); font-weight: 600; }
+  .ov-bar-outer { height: 10px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .ov-bar-inner { height: 100%; border-radius: 99px; transition: width .4s; }
+
+  .chart-wrap { position: relative; height: 260px; }
+  .chart-legend { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chart-legend span { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text2); }
+  .chart-legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+  .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; padding: 4px 8px; border-radius: 99px; }
+  .sl-green { background: var(--green-bg); color: var(--green); }
+  .sl-red { background: var(--red-bg); color: var(--red); }
+  .sl-blue { background: var(--blue-bg); color: var(--blue); }
+  .sl-purple { background: var(--purple-bg); color: var(--purple); }
+
+  footer { text-align: center; font-size: 12px; color: var(--text3); padding: 24px 0 40px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><span>💰</span> Family Budget Tracker</div>
+  <div class="header-right">
+    <div class="month-nav">
+      <button onclick="changeMonth(-1)" title="Previous month">&#8592;</button>
+      <div class="month-label" id="monthLabel">June 2026</div>
+      <button onclick="changeMonth(1)" title="Next month">&#8594;</button>
+    </div>
+    <button class="export-btn" onclick="exportCSV()">Export CSV</button>
+  </div>
+</header>
+
+<div class="main">
+  <div class="summary-grid">
+    <div class="metric">
+      <div class="metric-label">Total Income</div>
+      <div class="metric-value green" id="sumIncome">£0.00</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Total Spent</div>
+      <div class="metric-value red" id="sumExpense">£0.00</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Saved</div>
+      <div class="metric-value blue" id="sumSaving">£0.00</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Invested</div>
+      <div class="metric-value purple" id="sumInvest">£0.00</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Left Over</div>
+      <div class="metric-value" id="sumLeft">£0.00</div>
+    </div>
+  </div>
+
+  <div class="insight" id="insight"></div>
+
+  <div class="layout">
+
+    <!-- INCOME -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot dot-green"></span> <span class="section-label sl-green">Income</span> Money coming in</div>
+        <button class="add-btn" onclick="addRow('income')">+ Add</button>
+      </div>
+      <div class="card-body" id="income-rows"></div>
+      <div class="card-footer">
+        <span class="total-label">Monthly total</span>
+        <span class="total-value green" id="income-total">£0.00</span>
+      </div>
+    </div>
+
+    <!-- EXPENSES -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot dot-red"></span> <span class="section-label sl-red">Expenses</span> Money going out</div>
+        <button class="add-btn" onclick="addRow('expenses')">+ Add</button>
+      </div>
+      <div class="card-body" id="expenses-rows"></div>
+      <div class="card-footer">
+        <span class="total-label">Monthly total</span>
+        <span class="total-value red" id="expenses-total">£0.00</span>
+      </div>
+      <div class="progress-wrap" id="expProgWrap" style="display:none">
+        <div class="prog-label"><span>% of income spent</span><span id="expPct">0%</span></div>
+        <div class="prog-bar"><div class="prog-inner" id="expBar" style="background:var(--red);width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- SAVINGS -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot dot-blue"></span> <span class="section-label sl-blue">Savings</span> Money set aside</div>
+        <button class="add-btn" onclick="addRow('savings')">+ Add</button>
+      </div>
+      <div class="card-body">
+        <div class="goal-row">
+          🎯 Monthly savings goal (£):
+          <input type="number" id="savingsGoal" placeholder="e.g. 500" min="0" oninput="recalc()">
+        </div>
+        <div id="savings-rows"></div>
+      </div>
+      <div class="card-footer">
+        <span class="total-label">Monthly total</span>
+        <span class="total-value blue" id="savings-total">£0.00</span>
+      </div>
+      <div class="progress-wrap" id="savProgWrap" style="display:none">
+        <div class="prog-label"><span>Savings goal progress</span><span id="savPct">0%</span></div>
+        <div class="prog-bar"><div class="prog-inner" id="savBar" style="background:var(--blue);width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- INVESTMENTS -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot dot-purple"></span> <span class="section-label sl-purple">Investments</span> Long-term wealth</div>
+        <button class="add-btn" onclick="addRow('investments')">+ Add</button>
+      </div>
+      <div class="card-body" id="investments-rows"></div>
+      <div class="card-footer">
+        <span class="total-label">Monthly total</span>
+        <span class="total-value purple" id="investments-total">£0.00</span>
+      </div>
+    </div>
+
+    <!-- OVERVIEW -->
+    <div class="card overview">
+      <div class="card-header">
+        <div class="card-title">📊 Monthly overview & 6-month trend</div>
+      </div>
+      <div class="card-body">
+        <div class="ov-bars" id="ovBars"></div>
+        <div class="chart-legend">
+          <span><i style="background:var(--green)"></i> Income</span>
+          <span><i style="background:var(--red)"></i> Expenses</span>
+          <span><i style="background:var(--blue)"></i> Savings</span>
+          <span><i style="background:var(--purple)"></i> Investments</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="trendChart" role="img" aria-label="6-month bar chart of income, expenses, savings and investments"></canvas>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>Family Budget Tracker &mdash; All data is saved in your browser. Export CSV to back up your data.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const SECTIONS = ['income','expenses','savings','investments'];
+
+let now = new Date();
+let curMonth = now.getMonth();
+let curYear = now.getFullYear();
+let data = JSON.parse(localStorage.getItem('familyBudget') || '{}');
+let trendChart = null;
+
+function mKey(m, y) { return y + '-' + String(m).padStart(2,'0'); }
+function curKey() { return mKey(curMonth, curYear); }
+
+function ensureMonth(k) {
+  if (!data[k]) {
+    data[k] = {
+      income: [{desc:'Salary',amt:''},{desc:'Partner salary',amt:''}],
+      expenses: [{desc:'Rent / Mortgage',amt:''},{desc:'Groceries',amt:''},{desc:'Utilities',amt:''},{desc:'Transport',amt:''}],
+      savings: [{desc:'Emergency fund',amt:''}],
+      investments: [{desc:'Pension / ISA',amt:''}],
+      savingsGoal: ''
+    };
+  }
+}
+
+function save() { localStorage.setItem('familyBudget', JSON.stringify(data)); }
+
+function fmt(n) { return '£' + Math.abs(n).toLocaleString('en-GB', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+
+function renderRows(sec) {
+  const k = curKey(); ensureMonth(k);
+  const container = document.getElementById(sec + '-rows');
+  container.innerHTML = '';
+  data[k][sec].forEach((row, i) => {
+    const div = document.createElement('div');
+    div.className = 'row';
+    div.innerHTML = `<input type="text" placeholder="Description" value="${row.desc||''}" oninput="setF('${sec}',${i},'desc',this.value)">
+      <input type="number" placeholder="Amount (£)" value="${row.amt||''}" min="0" step="0.01" oninput="setF('${sec}',${i},'amt',this.value);recalc()">
+      <button class="del" onclick="delRow('${sec}',${i})" title="Remove">&#215;</button>`;
+    container.appendChild(div);
+  });
+}
+
+function setF(sec, i, field, val) {
+  const k = curKey();
+  data[k][sec][i][field] = val;
+  save();
+}
+
+function addRow(sec) {
+  const k = curKey(); ensureMonth(k);
+  data[k][sec].push({desc:'', amt:''});
+  save(); renderRows(sec); recalc();
+}
+
+function delRow(sec, i) {
+  const k = curKey();
+  data[k][sec].splice(i, 1);
+  save(); renderRows(sec); recalc();
+}
+
+function sumSec(sec) {
+  const k = curKey(); ensureMonth(k);
+  return data[k][sec].reduce((s,r) => s + (parseFloat(r.amt)||0), 0);
+}
+
+function recalc() {
+  const k = curKey(); ensureMonth(k);
+  const goalInp = document.getElementById('savingsGoal');
+  if (goalInp) { data[k].savingsGoal = goalInp.value; save(); }
+
+  SECTIONS.forEach(sec => {
+    const t = sumSec(sec);
+    const el = document.getElementById(sec + '-total');
+    if (el) el.textContent = fmt(t);
+  });
+
+  const inc = sumSec('income'), exp = sumSec('expenses'), sav = sumSec('savings'), inv = sumSec('investments');
+  document.getElementById('sumIncome').textContent = fmt(inc);
+  document.getElementById('sumExpense').textContent = fmt(exp);
+  document.getElementById('sumSaving').textContent = fmt(sav);
+  document.getElementById('sumInvest').textContent = fmt(inv);
+  const left = inc - exp - sav - inv;
+  const leftEl = document.getElementById('sumLeft');
+  leftEl.textContent = (left < 0 ? '-' : '') + fmt(left);
+  leftEl.className = 'metric-value ' + (left >= 0 ? 'green' : 'red');
+
+  // Expense progress
+  if (inc > 0) {
+    const pct = Math.min(Math.round(exp / inc * 100), 100);
+    document.getElementById('expProgWrap').style.display = 'block';
+    document.getElementById('expPct').textContent = pct + '%';
+    document.getElementById('expBar').style.width = pct + '%';
+  }
+
+  // Savings goal progress
+  const goal = parseFloat(data[k].savingsGoal) || 0;
+  if (goal > 0) {
+    const sp = Math.min(Math.round(sav / goal * 100), 100);
+    document.getElementById('savProgWrap').style.display = 'block';
+    document.getElementById('savPct').textContent = sp + '%';
+    document.getElementById('savBar').style.width = sp + '%';
+  }
+
+  // Insight
+  const insEl = document.getElementById('insight');
+  if (inc > 0) {
+    const savRate = Math.round((sav + inv) / inc * 100);
+    insEl.style.display = 'flex';
+    if (exp > inc) { insEl.className='insight bad'; insEl.innerHTML='⚠️ Your expenses exceed your income this month. Review your spending categories.'; }
+    else if (savRate >= 20) { insEl.className='insight good'; insEl.innerHTML='✅ Excellent! You are saving or investing ' + savRate + '% of your income this month.'; }
+    else if (savRate > 0) { insEl.className='insight'; insEl.innerHTML='💡 You are saving/investing ' + savRate + '% of income. Aim for 20% for long-term financial health.'; }
+    else { insEl.className='insight'; insEl.innerHTML='💡 No savings or investments logged yet. Even a small regular amount makes a big difference over time.'; }
+  } else { insEl.style.display='none'; }
+
+  updateOvBars(inc, exp, sav, inv);
+  updateChart();
+}
+
+function updateOvBars(inc, exp, sav, inv) {
+  const max = Math.max(inc, exp, sav, inv, 1);
+  const bars = [
+    ['Income', inc, 'var(--green)'],
+    ['Expenses', exp, 'var(--red)'],
+    ['Savings', sav, 'var(--blue)'],
+    ['Investments', inv, 'var(--purple)']
+  ];
+  document.getElementById('ovBars').innerHTML = bars.map(([label, val, color]) => `
+    <div class="ov-bar-item">
+      <div class="ov-bar-label"><span>${label}</span><span style="font-weight:700">${fmt(val)}</span></div>
+      <div class="ov-bar-outer"><div class="ov-bar-inner" style="background:${color};width:${Math.round(val/max*100)}%"></div></div>
+    </div>`).join('');
+}
+
+function get6Months() {
+  const labels=[], incArr=[], expArr=[], savArr=[], invArr=[];
+  for (let i=5; i>=0; i--) {
+    let m=curMonth-i, y=curYear;
+    if (m<0){m+=12;y--;}
+    const k=mKey(m,y);
+    labels.push(MONTHS_SHORT[m]);
+    if (data[k]) {
+      incArr.push(data[k].income.reduce((s,r)=>s+(parseFloat(r.amt)||0),0));
+      expArr.push(data[k].expenses.reduce((s,r)=>s+(parseFloat(r.amt)||0),0));
+      savArr.push(data[k].savings.reduce((s,r)=>s+(parseFloat(r.amt)||0),0));
+      invArr.push(data[k].investments.reduce((s,r)=>s+(parseFloat(r.amt)||0),0));
+    } else { incArr.push(0);expArr.push(0);savArr.push(0);invArr.push(0); }
+  }
+  return {labels,incArr,expArr,savArr,invArr};
+}
+
+function updateChart() {
+  const {labels,incArr,expArr,savArr,invArr} = get6Months();
+  const ctx = document.getElementById('trendChart');
+  if (!ctx) return;
+  if (trendChart) {
+    trendChart.data.labels = labels;
+    trendChart.data.datasets[0].data = incArr;
+    trendChart.data.datasets[1].data = expArr;
+    trendChart.data.datasets[2].data = savArr;
+    trendChart.data.datasets[3].data = invArr;
+    trendChart.update();
+    return;
+  }
+  trendChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        {label:'Income',   data:incArr, backgroundColor:'rgba(26,158,117,.75)', borderRadius:4},
+        {label:'Expenses', data:expArr, backgroundColor:'rgba(224,74,73,.75)',  borderRadius:4},
+        {label:'Savings',  data:savArr, backgroundColor:'rgba(47,125,214,.75)', borderRadius:4},
+        {label:'Investments',data:invArr,backgroundColor:'rgba(108,95,212,.75)',borderRadius:4}
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{display:false},ticks:{color:'#8a92a0',font:{size:12}}},
+        y:{grid:{color:'rgba(0,0,0,.06)'},ticks:{color:'#8a92a0',font:{size:11},callback:v=>'£'+v.toLocaleString()}}
+      }
+    }
+  });
+}
+
+function changeMonth(dir) {
+  curMonth += dir;
+  if (curMonth > 11) { curMonth=0; curYear++; }
+  if (curMonth < 0)  { curMonth=11; curYear--; }
+  renderAll();
+}
+
+function renderAll() {
+  document.getElementById('monthLabel').textContent = MONTHS[curMonth] + ' ' + curYear;
+  const k = curKey(); ensureMonth(k);
+  SECTIONS.forEach(sec => renderRows(sec));
+  const goalInp = document.getElementById('savingsGoal');
+  if (goalInp) goalInp.value = data[k].savingsGoal || '';
+  recalc();
+}
+
+function exportCSV() {
+  const k = curKey(); ensureMonth(k);
+  let csv = 'Category,Description,Amount (£)\n';
+  SECTIONS.forEach(sec => {
+    data[k][sec].forEach(r => {
+      if (r.amt) csv += `"${sec}","${r.desc||''}",${parseFloat(r.amt)||0}\n`;
+    });
+  });
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `family-budget-${curYear}-${String(curMonth+1).padStart(2,'0')}.csv`;
+  a.click();
+}
+
+renderAll();
+</script>
+</body>
+</html>
