@@ -1,26 +1,16 @@
-# Family Budget Tracker
+# React + Vite
 
-A personal finance tracker built as a clean, maintainable web app. The UI is organized into reusable sections for income, expenses, savings, investments, and monthly trend charts.
+This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
-## Project structure
+Currently, two official plugins are available:
 
-- index.html — main entry page
-- src/css/styles.css — app styling
-- src/js/app.js — application logic and data handling
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
-## Run locally
+## React Compiler
 
-Open index.html in a browser, or serve the folder with a simple static server:
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-```bash
-python -m http.server 8000
-```
+## Expanding the ESLint configuration
 
-Then visit http://localhost:8000.
-
-## Features
-
-- Track monthly income, expenses, savings, and investments
-- Save data in the browser with localStorage
-- View progress bars and 6-month trend charts
-- Export the current month as CSV
+If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
