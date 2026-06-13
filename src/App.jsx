@@ -208,15 +208,15 @@ function App() {
             <div className="metric-value red">£{totals.expenses.toFixed(2)}</div>
           </article>
           <article className="metric-card">
-            <div className="metric-label">Saved</div>
+            <div className="metric-label">Total Saved</div>
             <div className="metric-value blue">£{totals.savings.toFixed(2)}</div>
           </article>
           <article className="metric-card">
-            <div className="metric-label">Invested</div>
+            <div className="metric-label">TotalInvested</div>
             <div className="metric-value purple">£{totals.investments.toFixed(2)}</div>
           </article>
           <article className="metric-card">
-            <div className="metric-label">Left Over</div>
+            <div className="metric-label">Total Remaining</div>
             <div className={`metric-value ${totals.leftOver >= 0 ? 'green' : 'red'}`}>£{Math.abs(totals.leftOver).toFixed(2)}</div>
           </article>
         </section>
