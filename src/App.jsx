@@ -34,10 +34,19 @@ function App() {
   const [viewMonth, setViewMonth] = useState(today.getMonth())
   const [viewYear, setViewYear] = useState(today.getFullYear())
   const [budgetData, setBudgetData] = useState(readStoredData)
+  const [theme, setTheme] = useState(() => {
+    if (typeof window === 'undefined') return 'light'
+    return window.localStorage.getItem('budget-theme') || 'light'
+  })
 
   useEffect(() => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(budgetData))
   }, [budgetData])
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme)
+    window.localStorage.setItem('budget-theme', theme)
+  }, [theme])
 
   const monthKey = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}`
   const currentMonthData = budgetData[monthKey] || createMonthData()
@@ -193,6 +202,9 @@ function App() {
             <div className="month-label">{monthLabel}</div>
             <button type="button" onClick={() => changeMonth(1)} aria-label="Next month">→</button>
           </div>
+          <button type="button" className="theme-toggle" onClick={() => setTheme((current) => (current === 'light' ? 'dark' : 'light'))}>
+            {theme === 'light' ? '🌙 Dark' : '☀️ Light'}
+          </button>
           <button type="button" className="export-btn" onClick={exportCsv}>Export CSV</button>
         </div>
       </header>
