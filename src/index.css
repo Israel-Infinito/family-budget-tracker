@@ -229,12 +229,6 @@ button, input { font: inherit; }
   color: #111827;
 }
 
-.auth-toggle {
-  background: rgba(15, 23, 42, 0.06);
-  color: var(--text);
-  padding: 7px 12px;
-}
-
 .auth-submit:disabled,
 .auth-demo:disabled {
   opacity: 0.74;
@@ -278,6 +272,78 @@ button, input { font: inherit; }
 .month-label { font-size: 14px; font-weight: 600; min-width: 110px; text-align: center; }
 .theme-toggle { padding: 7px 12px; font-size: 13px; font-weight: 600; }
 .export-btn { background: var(--text); color: var(--surface); border: none; border-radius: 6px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.user-menu-wrap { position: relative; }
+.user-menu-toggle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+.user-avatar,
+.user-menu__avatar {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--green), var(--blue));
+  color: white;
+  font-weight: 700;
+}
+.user-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 220px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 30;
+}
+.user-menu__profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--surface-muted);
+}
+.user-menu__profile strong {
+  display: block;
+  font-size: 13px;
+  color: var(--text);
+}
+.user-menu__profile span {
+  display: block;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+.user-menu__avatar {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+.user-menu__logout {
+  border: none;
+  border-radius: 8px;
+  background: var(--red-bg);
+  color: var(--red);
+  padding: 9px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
 .main-content { max-width: 95%; margin: 0 auto; padding: 24px 16px; }
 .summary-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 24px; }
 .metric-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }

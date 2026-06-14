@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import LoginPage from './components/LoginPage'
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
 const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
@@ -39,9 +40,8 @@ function App() {
     return window.localStorage.getItem('budget-theme') || 'light'
   })
   const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [authForm, setAuthForm] = useState({ email: '', password: '' })
-  const [authMessage, setAuthMessage] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [userProfile, setUserProfile] = useState(null)
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
 
   useEffect(() => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(budgetData))
@@ -196,108 +196,35 @@ function App() {
     link.click()
   }
 
-  const handleLogin = (event) => {
-    event.preventDefault()
-
-    if (!authForm.email.trim() || !authForm.password.trim()) {
-      setAuthMessage('Please enter your email and password to continue.')
-      return
-    }
-
-    if (!authForm.email.includes('@')) {
-      setAuthMessage('Please use a valid email address.')
-      return
-    }
-
-    if (authForm.password.length < 6) {
-      setAuthMessage('Use at least 6 characters for your password.')
-      return
-    }
-
-    setIsSubmitting(true)
-    setAuthMessage('')
-
-    window.setTimeout(() => {
-      setIsAuthenticated(true)
-      setIsSubmitting(false)
-    }, 700)
+  const handleLogin = async (credentials) => {
+    await new Promise((resolve) => window.setTimeout(resolve, 700))
+    const emailName = credentials?.email?.split('@')[0] || 'Family User'
+    setUserProfile({
+      name: emailName.replace(/[._-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
+      email: credentials?.email || 'family@budget.app',
+    })
+    setIsAuthenticated(true)
+    setIsMenuOpen(false)
   }
 
-  const handleDemoLogin = () => {
-    setAuthForm({ email: 'family@budget.app', password: 'family123' })
-    setIsSubmitting(true)
-    setAuthMessage('')
-
-    window.setTimeout(() => {
-      setIsAuthenticated(true)
-      setIsSubmitting(false)
-    }, 700)
+  const handleDemoLogin = async () => {
+    await new Promise((resolve) => window.setTimeout(resolve, 700))
+    setUserProfile({
+      name: 'Family Demo',
+      email: 'family@budget.app',
+    })
+    setIsAuthenticated(true)
+    setIsMenuOpen(false)
   }
 
   const handleLogout = () => {
     setIsAuthenticated(false)
-    setAuthForm({ email: '', password: '' })
-    setAuthMessage('')
-    setIsSubmitting(false)
+    setUserProfile(null)
+    setIsMenuOpen(false)
   }
 
   if (!isAuthenticated) {
-    return (
-      <div className="auth-page">
-        <div className="auth-background" aria-hidden="true">
-          <div className="orb orb-one" />
-          <div className="orb orb-two" />
-          <div className="orb orb-three" />
-        </div>
-
-        <div className="auth-card">
-          <div className="auth-badge">Secure family access</div>
-          <div className="auth-card__header">
-            <div className="auth-icon">💰</div>
-            <div>
-              <h1>Welcome back</h1>
-              <p>Keep your family budget simple, shared, and beautifully organised.</p>
-            </div>
-          </div>
-
-          <form className="auth-form" onSubmit={handleLogin}>
-            <label>
-              <span>Email</span>
-              <input
-                type="email"
-                value={authForm.email}
-                onChange={(event) => setAuthForm((current) => ({ ...current, email: event.target.value }))}
-                placeholder="you@example.com"
-              />
-            </label>
-
-            <label>
-              <span>Password</span>
-              <input
-                type="password"
-                value={authForm.password}
-                onChange={(event) => setAuthForm((current) => ({ ...current, password: event.target.value }))}
-                placeholder="Enter your password"
-              />
-            </label>
-
-            {authMessage ? <p className="auth-message">{authMessage}</p> : null}
-
-            <button type="submit" className="auth-submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Signing in…' : 'Sign in'}
-            </button>
-          </form>
-
-          <div className="auth-divider">
-            <span>or</span>
-          </div>
-
-          <button type="button" className="auth-demo" onClick={handleDemoLogin} disabled={isSubmitting}>
-            Try demo family account
-          </button>
-        </div>
-      </div>
-    )
+    return <LoginPage onLogin={handleLogin} onDemoLogin={handleDemoLogin} />
   }
 
   return (
@@ -313,7 +240,23 @@ function App() {
           <button type="button" className="theme-toggle" onClick={() => setTheme((current) => (current === 'light' ? 'dark' : 'light'))}>
             {theme === 'light' ? '🌙 Dark' : '☀️ Light'}
           </button>
-          <button type="button" className="auth-toggle" onClick={handleLogout}>Sign out</button>
+          <div className="user-menu-wrap">
+            <button type="button" className="user-menu-toggle" onClick={() => setIsMenuOpen((current) => !current)} aria-expanded={isMenuOpen} aria-label="Open account menu">
+              <span className="user-avatar">{(userProfile?.name || 'U').charAt(0).toUpperCase()}</span>
+            </button>
+            {isMenuOpen ? (
+              <div className="user-menu">
+                <div className="user-menu__profile">
+                  <div className="user-menu__avatar">{(userProfile?.name || 'U').charAt(0).toUpperCase()}</div>
+                  <div>
+                    <strong>{userProfile?.name || 'Family User'}</strong>
+                    <span>{userProfile?.email || 'family@budget.app'}</span>
+                  </div>
+                </div>
+                <button type="button" className="user-menu__logout" onClick={handleLogout}>Log out</button>
+              </div>
+            ) : null}
+          </div>
           <button type="button" className="export-btn" onClick={exportCsv}>Export CSV</button>
         </div>
       </header>
