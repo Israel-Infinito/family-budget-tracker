@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import LoginPage from './components/LoginPage'
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
 const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
@@ -38,6 +39,9 @@ function App() {
     if (typeof window === 'undefined') return 'light'
     return window.localStorage.getItem('budget-theme') || 'light'
   })
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [userProfile, setUserProfile] = useState(null)
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
 
   useEffect(() => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(budgetData))
@@ -192,6 +196,37 @@ function App() {
     link.click()
   }
 
+  const handleLogin = async (credentials) => {
+    await new Promise((resolve) => window.setTimeout(resolve, 700))
+    const emailName = credentials?.email?.split('@')[0] || 'Family User'
+    setUserProfile({
+      name: emailName.replace(/[._-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
+      email: credentials?.email || 'family@budget.app',
+    })
+    setIsAuthenticated(true)
+    setIsMenuOpen(false)
+  }
+
+  const handleDemoLogin = async () => {
+    await new Promise((resolve) => window.setTimeout(resolve, 700))
+    setUserProfile({
+      name: 'Family Demo',
+      email: 'family@budget.app',
+    })
+    setIsAuthenticated(true)
+    setIsMenuOpen(false)
+  }
+
+  const handleLogout = () => {
+    setIsAuthenticated(false)
+    setUserProfile(null)
+    setIsMenuOpen(false)
+  }
+
+  if (!isAuthenticated) {
+    return <LoginPage onLogin={handleLogin} onDemoLogin={handleDemoLogin} />
+  }
+
   return (
     <div className="app-shell">
       <header className="topbar">
@@ -205,6 +240,23 @@ function App() {
           <button type="button" className="theme-toggle" onClick={() => setTheme((current) => (current === 'light' ? 'dark' : 'light'))}>
             {theme === 'light' ? '🌙 Dark' : '☀️ Light'}
           </button>
+          <div className="user-menu-wrap">
+            <button type="button" className="user-menu-toggle" onClick={() => setIsMenuOpen((current) => !current)} aria-expanded={isMenuOpen} aria-label="Open account menu">
+              <span className="user-avatar">{(userProfile?.name || 'U').charAt(0).toUpperCase()}</span>
+            </button>
+            {isMenuOpen ? (
+              <div className="user-menu">
+                <div className="user-menu__profile">
+                  <div className="user-menu__avatar">{(userProfile?.name || 'U').charAt(0).toUpperCase()}</div>
+                  <div>
+                    <strong>{userProfile?.name || 'Family User'}</strong>
+                    <span>{userProfile?.email || 'family@budget.app'}</span>
+                  </div>
+                </div>
+                <button type="button" className="user-menu__logout" onClick={handleLogout}>Log out</button>
+              </div>
+            ) : null}
+          </div>
           <button type="button" className="export-btn" onClick={exportCsv}>Export CSV</button>
         </div>
       </header>
