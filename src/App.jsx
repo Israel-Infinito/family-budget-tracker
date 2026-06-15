@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import LoginPage from './components/LoginPage'
+import { loadBudgetDataForUser, saveBudgetDataForUser } from './lib/budgetStore'
+import { getSupabaseConfig, supabase } from './lib/supabase'
 
 const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December']
 const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
@@ -42,10 +44,56 @@ function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [userProfile, setUserProfile] = useState(null)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isSupabaseReady, setIsSupabaseReady] = useState(false)
+  const [statusMessage, setStatusMessage] = useState('')
+  const [isSyncing, setIsSyncing] = useState(false)
 
   useEffect(() => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(budgetData))
   }, [budgetData])
+
+  useEffect(() => {
+    const syncRemoteData = async () => {
+      if (!isAuthenticated || !isSupabaseReady) return
+
+      try {
+        setIsSyncing(true)
+        const remoteData = await loadBudgetDataForUser()
+        if (Object.keys(remoteData).length > 0) {
+          setBudgetData((prev) => ({ ...prev, ...remoteData }))
+        }
+      } catch (error) {
+        setStatusMessage(error.message || 'Unable to sync with Supabase right now.')
+      } finally {
+        setIsSyncing(false)
+      }
+    }
+
+    syncRemoteData()
+  }, [isAuthenticated, isSupabaseReady])
+
+  useEffect(() => {
+    const { isConfigured } = getSupabaseConfig()
+    setIsSupabaseReady(isConfigured)
+
+    if (!isConfigured) {
+      setStatusMessage('Supabase is not configured yet. The app will continue using local browser storage until you add your project credentials.')
+      return
+    }
+
+    const loadSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (session?.user) {
+        setUserProfile({
+          name: session.user.user_metadata?.full_name || session.user.email?.split('@')[0] || 'Family User',
+          email: session.user.email || 'family@budget.app',
+        })
+        setIsAuthenticated(true)
+      }
+    }
+
+    loadSession()
+  }, [])
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -121,6 +169,19 @@ function App() {
     return { labels, income, expenses, savings, investments }
   }, [budgetData, viewMonth, viewYear])
 
+  const persistBudgetData = async (nextBudgetData) => {
+    if (!isAuthenticated || !isSupabaseReady) return
+
+    try {
+      setIsSyncing(true)
+      await saveBudgetDataForUser(monthKey, nextBudgetData[monthKey] || createMonthData())
+    } catch (error) {
+      setStatusMessage(error.message || 'Unable to save to Supabase right now.')
+    } finally {
+      setIsSyncing(false)
+    }
+  }
+
   const updateRow = (section, index, field, value) => {
     setBudgetData((prev) => {
       const next = { ...prev }
@@ -128,6 +189,7 @@ function App() {
       const rows = [...month[section]]
       rows[index] = { ...rows[index], [field]: value }
       next[monthKey] = { ...month, [section]: rows }
+      void persistBudgetData(next)
       return next
     })
   }
@@ -138,6 +200,7 @@ function App() {
       const month = next[monthKey] || createMonthData()
       const rows = [...month[section], { desc: '', amt: '' }]
       next[monthKey] = { ...month, [section]: rows }
+      void persistBudgetData(next)
       return next
     })
   }
@@ -148,6 +211,7 @@ function App() {
       const month = next[monthKey] || createMonthData()
       const rows = month[section].filter((_, rowIndex) => rowIndex !== index)
       next[monthKey] = { ...month, [section]: rows }
+      void persistBudgetData(next)
       return next
     })
   }
@@ -157,6 +221,7 @@ function App() {
       const next = { ...prev }
       const month = next[monthKey] || createMonthData()
       next[monthKey] = { ...month, savingsGoal: value }
+      void persistBudgetData(next)
       return next
     })
   }
@@ -197,34 +262,83 @@ function App() {
   }
 
   const handleLogin = async (credentials) => {
-    await new Promise((resolve) => window.setTimeout(resolve, 700))
-    const emailName = credentials?.email?.split('@')[0] || 'Family User'
+    if (!isSupabaseReady) {
+      await new Promise((resolve) => window.setTimeout(resolve, 700))
+      const emailName = credentials?.email?.split('@')[0] || 'Family User'
+      setUserProfile({
+        name: emailName.replace(/[._-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
+        email: credentials?.email || 'family@budget.app',
+      })
+      setIsAuthenticated(true)
+      setIsMenuOpen(false)
+      return
+    }
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: credentials.email,
+      password: credentials.password,
+    })
+
+    if (error) {
+      throw new Error(error.message)
+    }
+
+    const user = data?.user
     setUserProfile({
-      name: emailName.replace(/[._-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase()),
-      email: credentials?.email || 'family@budget.app',
+      name: user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Family User',
+      email: user?.email || credentials.email,
     })
     setIsAuthenticated(true)
     setIsMenuOpen(false)
   }
 
   const handleDemoLogin = async () => {
-    await new Promise((resolve) => window.setTimeout(resolve, 700))
-    setUserProfile({
-      name: 'Family Demo',
+    if (!isSupabaseReady) {
+      await new Promise((resolve) => window.setTimeout(resolve, 700))
+      setUserProfile({
+        name: 'Family Demo',
+        email: 'family@budget.app',
+      })
+      setIsAuthenticated(true)
+      setIsMenuOpen(false)
+      return
+    }
+
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: 'family@budget.app',
+      password: 'family123',
+    })
+
+    if (error) {
+      throw new Error(error.message)
+    }
+
+    const user = data?.user
+    setUserProfile({
+      name: user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Family Demo',
+      email: user?.email || 'family@budget.app',
     })
     setIsAuthenticated(true)
     setIsMenuOpen(false)
   }
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    if (isSupabaseReady) {
+      await supabase.auth.signOut()
+    }
+
     setIsAuthenticated(false)
     setUserProfile(null)
     setIsMenuOpen(false)
   }
 
   if (!isAuthenticated) {
-    return <LoginPage onLogin={handleLogin} onDemoLogin={handleDemoLogin} />
+    return (
+      <>
+        {statusMessage ? <div className="supabase-status">{statusMessage}</div> : null}
+        <LoginPage onLogin={handleLogin} onDemoLogin={handleDemoLogin} />
+      </>
+    )
   }
 
   return (
@@ -262,6 +376,8 @@ function App() {
       </header>
 
       <main className="main-content">
+        {statusMessage ? <div className="supabase-status">{statusMessage}</div> : null}
+        {isSyncing ? <div className="sync-pill">Syncing…</div> : null}
         <section className="summary-grid">
           <article className="metric-card">
             <div className="metric-label">Total Income</div>
